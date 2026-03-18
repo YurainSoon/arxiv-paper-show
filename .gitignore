@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# Config files with secrets
+llm_code/paper_summary/config.yaml
+llm_code/paper_translation/config.yaml
+
+# Working directories
+llm_code/paper_summary/workspace/
+llm_code/paper_translation/workspace/
+llm_code/paper_translation/outputs/
+
+# Backup files
+app copy.py
+static/style copy.css
+static/style copy 2.css
+
+# OS & IDE
+.DS_Store
+**/._*
+.vscode/
+.idea/
+
+# Environment
+.env
+CLAUDE.md
+run_app.log

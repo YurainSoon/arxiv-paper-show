@@ -1,0 +1,54 @@
+# Paper Summary 配置文件
+# 复制本文件为 config.yaml 并填入你的配置
+
+# LLM 配置
+llm:
+  base_url: "http://localhost:8000/v1/"
+  model: "Qwen.Qwen3-30B-A3B-Thinking-2507"
+  api_key: "your-api-key-here"
+  max_tokens: 10240
+  temperature: 0.7
+  max_concurrent: 32  # 批量处理时的最大并发数（HTTP 模式）
+
+  # 运行模式选择：
+  # - "http": 使用 OpenAI 兼容 API（通过并发请求实现批处理）
+  # - "native": 使用 vLLM Python API 直接批量推理（更高效，需本地有 GPU 和模型）
+  mode: "http"
+
+  # Native 模式配置（仅当 mode="native" 时生效）
+  model_path: null         # 模型路径（null 时使用 model 字段）
+  tensor_parallel_size: 1  # 张量并行数（使用多少张 GPU）
+  gpu_memory_utilization: 0.9  # GPU 内存利用率
+
+# 下载配置
+download:
+  user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0 paper_summary/1.0"
+  max_retries: 3
+  retry_delay: 5
+  download_timeout: 120
+
+# 工作目录
+pipeline:
+  workspace_dir: "workspace"
+
+# MongoDB 配置
+mongodb:
+  local_uri: "mongodb://localhost:27017/"
+  remote_uri: "mongodb://localhost:27017/"
+  db_name: "arxiv_papers"
+  papers_collection: "papers"
+
+# 批量处理配置
+batch:
+  batch_size: 200          # 每批处理的论文数量
+  download_workers: 8      # 下载并发数（已弃用，改为顺序下载）
+  download_delay: 0.5      # 每次下载的延时（秒），避免触发反爬
+  skip_low_value: true     # 是否跳过低价值论文的深度分析
+  min_score: 5             # 深度分析的最低价值分数阈值
+  cleanup_after_batch: true  # 是否在每批处理后清理临时文件
+  default_days: 7          # 默认查询的天数
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"

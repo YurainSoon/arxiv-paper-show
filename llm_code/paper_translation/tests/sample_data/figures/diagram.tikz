@@ -1,0 +1,28 @@
+% TikZ 图形示例 — 用于测试 render_tikz.py
+\begin{tikzpicture}[
+    block/.style={rectangle, draw, fill=blue!20,
+                  minimum width=2.5cm, minimum height=0.8cm,
+                  rounded corners, font=\small},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% 节点
+\node[block] (embed) at (0,0) {Embedding};
+\node[block] (sparse) at (0,1.5) {Sparse Attn};
+\node[block] (norm1) at (0,3) {LayerNorm};
+\node[block] (ffn) at (0,4.5) {FFN};
+\node[block] (norm2) at (0,6) {LayerNorm};
+
+% 箭头
+\draw[arrow] (embed) -- (sparse);
+\draw[arrow] (sparse) -- (norm1);
+\draw[arrow] (norm1) -- (ffn);
+\draw[arrow] (ffn) -- (norm2);
+
+% 残差连接
+\draw[arrow, dashed, gray] (embed.east)
+    -- ++(1,0) |- (norm1.east);
+\draw[arrow, dashed, gray] (norm1.east)
+    -- ++(1.2,0) |- (norm2.east);
+
+\end{tikzpicture}

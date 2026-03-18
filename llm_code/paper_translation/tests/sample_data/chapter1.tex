@@ -1,0 +1,38 @@
+\section{Introduction}
+\label{sec:intro}
+
+Transformer-based models \citep{vaswani2017attention} have revolutionized
+natural language processing, achieving state-of-the-art results across
+a wide range of tasks including machine translation, question answering,
+and text generation.
+
+However, the quadratic complexity of the self-attention mechanism poses
+significant challenges for processing long sequences. Given an input
+of length $n$, the attention computation requires $O(n^2)$ time and
+memory, making it impractical for sequences exceeding a few thousand
+tokens.
+
+Several approaches have been proposed to address this limitation:
+\begin{itemize}
+    \item \textbf{Sparse Attention} methods \citep{child2019sparse}
+          reduce complexity by attending to a subset of positions.
+    \item \textbf{Linear Attention} \citep{katharopoulos2020linear}
+          approximates softmax attention with kernel methods.
+    \item \textbf{Knowledge Distillation} \citep{hinton2015distilling}
+          compresses large models into smaller, more efficient ones.
+\end{itemize}
+
+In this work, we combine sparse attention with knowledge distillation
+to create \model{}, an efficient transformer that maintains high
+accuracy while reducing computational costs by approximately $40\%$.
+
+Our main contributions are:
+\begin{enumerate}
+    \item A novel top-$k$ sparse attention mechanism that dynamically
+          selects the most relevant positions (Section~\ref{sec:methods}).
+    \item An effective distillation strategy that transfers knowledge
+          from dense to sparse attention patterns.
+    \item Comprehensive experiments demonstrating that \model{} achieves
+          competitive or superior performance on standard benchmarks
+          (see Table~\ref{tab:results}).
+\end{enumerate}

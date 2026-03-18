@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ paper.trans_title }} - arXiv 论文系统</title>
+
+    <!-- 主题预加载脚本 - 必须在所有样式之前 -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    <!-- Markdown 渲染样式 -->
+    <style>
+        .markdown-content h1, .markdown-content h2, .markdown-content h3, 
+        .markdown-content h4, .markdown-content h5, .markdown-content h6 {
+            margin-top: 0em;
+            margin-bottom: 0em;
+        }
+        .markdown-content p { margin-bottom: 0em; }
+        /* 1. 统一重置列表及其容器的间距 */
+        .markdown-content ul, 
+        .markdown-content ol {
+            margin-top: 0.3em;    /* 列表距离上方文字的距离 */
+            margin-bottom: 0.3em; /* 列表距离下方文字的距离 */
+            padding-left: 1.5em;  /* 这里的缩进根据需要调整 */
+        }
+
+        /* 2. 核心：消除嵌套列表带来的额外空白 */
+        /* 当 ul 嵌套在 li 里面时，去掉它的上下边距 */
+        .markdown-content li > ul,
+        .markdown-content li > ol {
+            margin-top: 0; 
+            margin-bottom: -4em;
+        }
+
+        /* 3. 消除列表项 li 之间的多余间距 */
+        .markdown-content li {
+            margin-top: 0.1em;
+            margin-bottom: 0.1em;
+        }
+
+        /* 4. 彻底干掉 li 内部可能存在的 p 标签间距 */
+        /* 很多 Markdown 解析器会自动在 li 内部加一个 p 标签 */
+        .markdown-content li p {
+            margin: 0 !important;
+            display: inline; /* 让文本变成行内元素，这样它就不会霸占一整行导致换行空白 */
+        }
+        .markdown-content code {
+            background-color: rgba(0, 0, 0, 0.05);
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+        .markdown-content pre {
+            background-color: rgba(0, 0, 0, 0.05);
+            padding: 1em;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .markdown-content pre code { background: none; padding: 0; }
+        .markdown-content blockquote {
+            border-left: 4px solid #ddd;
+            padding-left: 1em;
+            margin-left: 0;
+            color: #666;
+        }
+        .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 1em;
+        }
+        .markdown-content th, .markdown-content td {
+            border: 1px solid #ddd;
+            padding: 0.5em;
+            text-align: left;
+        }
+        .markdown-content th { background-color: rgba(0, 0, 0, 0.05); }
+        [data-theme="dark"] .markdown-content code,
+        [data-theme="rich-dark"] .markdown-content code {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        [data-theme="dark"] .markdown-content pre,
+        [data-theme="rich-dark"] .markdown-content pre {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        [data-theme="dark"] .markdown-content blockquote,
+        [data-theme="rich-dark"] .markdown-content blockquote {
+            border-left-color: #555;
+            color: #aaa;
+        }
+        [data-theme="dark"] .markdown-content th,
+        [data-theme="rich-dark"] .markdown-content th {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="bi bi-journal-text me-2"></i>
+                arXiv 论文系统
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="bi bi-calendar-date me-1"></i>按日期浏览
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i>
+                            {{ username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                <i class="bi bi-box-arrow-right me-1"></i>退出登录
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <!-- 返回按钮 -->
+        <div class="mb-4">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>返回列表
+            </a>
+        </div>
+
+        <!-- 论文详情卡片 -->
+        <div class="paper-detail-card">
+            <!-- 论文标题区域 -->
+            <div class="paper-detail-header">
+                <h1 class="paper-detail-title">{{ paper.trans_title }}</h1>
+                <div class="paper-detail-title-en">{{ paper.title }}</div>
+            </div>
+
+            <!-- 论文元信息 -->
+            <div class="paper-detail-meta">
+                <div class="paper-detail-authors">
+                    <i class="bi bi-people me-1"></i>
+                    <strong>作者：</strong>{{ paper.authors }}
+                    {% if paper.paper_analysis and paper.paper_analysis.affiliations %}
+                    <div class="paper-detail-affiliations mt-1">
+                        <i class="bi bi-building me-1"></i>
+                        <strong>单位：</strong>{{ paper.paper_analysis.affiliations }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% if paper.date %}
+                <div class="paper-detail-date mt-2">
+                    <i class="bi bi-calendar me-1"></i>
+                    <strong>发布日期：</strong>{{ paper.date }}
+                </div>
+                {% endif %}
+                {% if paper.venue %}
+                <div class="paper-detail-venue mt-2">
+                    <i class="bi bi-trophy me-1"></i>
+                    <strong>会议：</strong>
+                    <span class="badge bg-info">{{ paper.venue }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="paper-detail-actions">
+                <button class="btn btn-sm {{ 'btn-warning' if paper.favorite else 'btn-outline-warning' }} toggle-favorite"
+                        data-id="{{ paper.number }}">
+                    {{ '★ 已收藏' if paper.favorite else '☆ 收藏' }}
+                </button>
+                <div class="rating-selector d-inline-block" data-id="{{ paper.number }}">
+                    {% for r in [1, 2, 3, 4] %}
+                    <span class="rating-option rating-{{ r }} {{ 'selected' if paper.rating == r else '' }}" 
+                          data-rating="{{ r }}">{{ r }}</span>
+                    {% endfor %}
+                </div>
+                {% if paper.favorite_count and paper.favorite_count > 0 %}
+                <span class="badge bg-danger ms-2">
+                    <i class="bi bi-heart-fill"></i> {{ paper.favorite_count }} 人收藏
+                </span>
+                {% endif %}
+                <a href="{{ paper.href if paper.href else paper.web }}" target="_blank" class="btn btn-primary btn-sm ms-2">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>跳转网页阅读
+                </a>
+            </div>
+
+            <!-- 摘要区域 -->
+            <div class="paper-detail-content">
+                <!-- 中文摘要 -->
+                <div class="paper-abstract-section">
+                    <h4 class="section-title">
+                        <i class="bi bi-translate me-1"></i>中文摘要
+                    </h4>
+                    <div class="paper-abstract">
+                        {{ paper.trans_abstract or '暂无中文摘要' }}
+                    </div>
+                </div>
+
+                <!-- 英文摘要（默认隐藏） -->
+                <div class="paper-abstract-section mt-4">
+                    <h4 class="section-title abstract-toggle" data-bs-toggle="collapse" data-bs-target="#englishAbstract">
+                        <i class="bi bi-file-text me-1"></i>英文摘要
+                        <i class="bi bi-chevron-down toggle-icon ms-2"></i>
+                    </h4>
+                    <div class="collapse" id="englishAbstract">
+                        <div class="paper-abstract paper-abstract-en">
+                            {{ paper.summary or '暂无英文摘要' }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 关键词 -->
+                {% if paper.keywords %}
+                <div class="paper-keywords-section mt-4">
+                    <h4 class="section-title">
+                        <i class="bi bi-tags me-1"></i>关键词
+                    </h4>
+                    <div class="paper-keywords">
+                        {% for keyword in paper.keywords %}
+                        <span class="badge bg-light text-dark me-1 mb-1">{{ keyword }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- LLM分析结果区域 -->
+            {% if paper.paper_analysis %}
+            <div class="paper-analysis-content mt-4">
+                <!-- 价值判断 -->
+                {% if paper.paper_analysis.value_score is defined or paper.paper_analysis.value_suggestion %}
+                <div class="paper-analysis-section mb-4">
+                    <h4 class="section-title">
+                        <i class="bi bi-star me-1"></i>价值判断
+                        {% if paper.paper_analysis.value_score is defined %}
+                        <span class="badge bg-{{ 'success' if paper.paper_analysis.value_score >= 8 else ('warning' if paper.paper_analysis.value_score >= 6 else 'secondary') }} ms-2">
+                            {{ paper.paper_analysis.value_score }}/10
+                        </span>
+                        {% endif %}
+                    </h4>
+                    {% if paper.paper_analysis.value_suggestion %}
+                    <div class="paper-analysis-content-text markdown-content" data-markdown="{{ paper.paper_analysis.value_suggestion|trim|e }}">
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- 价值分析 -->
+                {% if paper.paper_analysis.value_analysis %}
+                <div class="paper-analysis-section mb-4">
+                    <h4 class="section-title">
+                        <i class="bi bi-graph-up me-1"></i>价值分析
+                    </h4>
+                    <div class="paper-analysis-content-text markdown-content" data-markdown="{{ paper.paper_analysis.value_analysis|trim|e }}">
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Introduction 逻辑拆解 -->
+                {% if paper.paper_analysis.intro_logic %}
+                <div class="paper-analysis-section mb-4">
+                    <h4 class="section-title">
+                        <i class="bi bi-diagram-3 me-1"></i>Introduction 逻辑拆解
+                    </h4>
+                    <div class="paper-analysis-content-text markdown-content" data-markdown="{{ paper.paper_analysis.intro_logic|trim|e }}">
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 方法洞察 -->
+                {% if paper.paper_analysis.method_insight %}
+                <div class="paper-analysis-section mb-4">
+                    <h4 class="section-title">
+                        <i class="bi bi-lightbulb me-1"></i>方法洞察
+                    </h4>
+                    <div class="paper-analysis-content-text markdown-content" data-markdown="{{ paper.paper_analysis.method_insight|trim|e }}">
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 实验分析 -->
+                {% if paper.paper_analysis.experiment_insight %}
+                <div class="paper-analysis-section mb-4">
+                    <h4 class="section-title">
+                        <i class="bi bi-clipboard-data me-1"></i>实验分析
+                    </h4>
+                    <div class="paper-analysis-content-text markdown-content" data-markdown="{{ paper.paper_analysis.experiment_insight|trim|e }}">
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 主题切换按钮 -->
+    <button id="themeToggle" class="theme-toggle" title="切换主题">
+        <i class="bi bi-sun-fill theme-icon"></i>
+        <span class="theme-name">明亮</span>
+    </button>
+    
+    <!-- 主题选择下拉菜单 -->
+    <div id="themeDropdown" class="theme-dropdown">
+        <div class="theme-option" data-theme="light">
+            <i class="bi bi-sun-fill"></i>
+            <span>亮绿</span>
+        </div>
+        <div class="theme-option" data-theme="soft-light">
+            <i class="bi bi-cloud-sun"></i>
+            <span>亮灰</span>
+        </div>
+        <div class="theme-option" data-theme="rich-dark">
+            <i class="bi bi-stars"></i>
+            <span>暗紫</span>
+        </div>
+        <div class="theme-option" data-theme="dark">
+            <i class="bi bi-moon-stars-fill"></i>
+            <span>暗黑</span>
+        </div>
+    </div>
+
+    <!-- 返回顶部按钮 -->
+    <button id="backToTop" class="btn btn-primary back-to-top shadow" title="返回顶部">
+        <i class="bi bi-arrow-up"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='jquery.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='bootstrap.bundle.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        // 渲染 Markdown 内容
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.markdown-content[data-markdown]').forEach(function(el) {
+                var markdownText = el.getAttribute('data-markdown');
+                if (markdownText) {
+                    // 解码 HTML 实体
+                    var textarea = document.createElement('textarea');
+                    textarea.innerHTML = markdownText;
+                    var decoded = textarea.value;
+                    // 渲染 Markdown
+                    el.innerHTML = marked.parse(decoded);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

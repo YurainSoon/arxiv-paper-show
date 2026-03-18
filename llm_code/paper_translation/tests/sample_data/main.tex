@@ -1,0 +1,127 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{natbib}
+
+\usetikzlibrary{shapes,arrows,positioning}
+
+% ─── 自定义宏 ───
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\model}{\textsc{TransNet}}
+\newcommand{\loss}{\mathcal{L}}
+
+\title{A Novel Approach to Efficient Transformer Networks}
+\author{Alice Smith \and Bob Jones}
+\date{2024}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We propose \model{}, a novel transformer architecture that achieves
+state-of-the-art performance on multiple benchmarks while reducing
+computational cost by $40\%$. Our approach leverages sparse attention
+mechanisms combined with knowledge distillation to achieve an optimal
+balance between accuracy and efficiency.
+\end{abstract}
+
+\input{chapter1}
+
+\section{Methods}
+\label{sec:methods}
+
+Our model is based on the standard Transformer architecture
+\citep{vaswani2017attention} with several key modifications.
+
+\subsection{Sparse Attention}
+
+Given an input sequence $X \in \R^{n \times d}$, the standard attention
+computes:
+
+\begin{equation}\label{eq:attention}
+\text{Attn}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+\end{equation}
+
+We replace this with our sparse variant:
+
+\begin{equation}\label{eq:sparse}
+\text{SparseAttn}(Q, K, V) = \text{topk-softmax}\left(\frac{QK^T}{\sqrt{d_k}}, k\right)V
+\end{equation}
+
+where $k = \lceil \alpha \cdot n \rceil$ and $\alpha \in (0, 1]$ is a
+sparsity ratio hyperparameter.
+
+\subsection{Loss Function}
+
+The overall training objective is:
+
+\begin{align}\label{eq:loss}
+\loss &= \loss_{\text{task}} + \lambda \loss_{\text{distill}} \nonumber \\
+      &= -\E\left[\log p(y|x)\right] + \lambda \cdot \text{KL}(p_T \| p_S)
+\end{align}
+
+\subsection{Architecture Overview}
+
+The overall architecture is shown in Figure~\ref{fig:arch}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    block/.style={rectangle, draw, fill=blue!20, minimum width=3cm,
+                  minimum height=1cm, rounded corners},
+    arrow/.style={->, thick}
+]
+\node[block] (input) {Input Embedding};
+\node[block, above=1cm of input] (attn) {Sparse Attention};
+\node[block, above=1cm of attn] (ffn) {Feed-Forward};
+\node[block, above=1cm of ffn] (output) {Output Layer};
+
+\draw[arrow] (input) -- (attn);
+\draw[arrow] (attn) -- (ffn);
+\draw[arrow] (ffn) -- (output);
+\end{tikzpicture}
+\caption{Architecture of \model{}}
+\label{fig:arch}
+\end{figure}
+
+\section{Experiments}
+
+We evaluate \model{} on three benchmarks as shown in Table~\ref{tab:results}.
+
+\begin{table}[h]
+\centering
+\caption{Main results on benchmark datasets}
+\label{tab:results}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{GLUE} & \textbf{SQuAD} & \textbf{FLOPs} \\
+\midrule
+BERT-base & 79.6 & 81.2 & 22.5B \\
+\model{} (ours) & \textbf{80.1} & \textbf{82.5} & \textbf{13.5B} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As shown in Equation~\eqref{eq:attention}, the standard attention
+mechanism has $O(n^2)$ complexity. Our sparse variant
+(Equation~\eqref{eq:sparse}) reduces this to $O(n \cdot k)$.
+
+\section{Conclusion}
+
+We presented \model{}, a sparse transformer variant that achieves
+competitive accuracy with significantly reduced computation.
+Future work includes extending our approach to vision transformers
+\citep{dosovitskiy2021vit} and multimodal settings.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

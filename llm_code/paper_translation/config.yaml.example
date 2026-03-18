@@ -1,0 +1,42 @@
+# paper_translation 配置文件
+# 复制本文件为 config.yaml 并填入你的 API Key
+
+# ─── LLM 翻译服务配置 ───
+llm:
+  api_key: "your-api-key-here"        # SiliconFlow API Key
+  base_url: "https://api.siliconflow.cn/v1"      # API 基础 URL
+  model: "Qwen/Qwen3-8B"                         # 模型名称
+  max_tokens: 10240                                # 单次最大输出 token
+  temperature: 0.4                              # 生成温度（越低越稳定）
+  timeout: 120                                    # 单次请求超时（秒）
+
+# ─── 流水线配置 ───
+pipeline:
+  concurrency: 1       # 翻译/渲染并行度
+  chunk_size: 5000           # 翻译分块最大字符数
+  tikz_dpi: 300              # TikZ 渲染 DPI
+  table_dpi: 200             # 表格渲染 DPI
+  image_format: "png"        # 输出图片格式：png 或 svg
+  mock_translation: false    # true: 使用 mock 翻译（不调用 API）
+  workspace_dir: "workspace" # 工作目录
+
+# ─── 下载配置 ───
+download:
+  user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0 paper_translation/1.0"
+  max_retries: 3             # 最大重试次数
+  retry_delay: 5             # 重试间隔（秒）
+  download_timeout: 60       # 下载超时（秒）
+
+# ─── Pandoc 配置 ───
+pandoc:
+  extra_args:                # 额外 Pandoc 参数
+    - "--wrap=none"
+    - "--extract-media=./media"
+  use_crossref: true         # 是否使用 pandoc-crossref
+  use_citeproc: true         # 是否使用 --citeproc
+
+# ─── 日志配置 ───
+logging:
+  level: "INFO"              # DEBUG, INFO, WARNING, ERROR
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+  file: null                 # 日志文件路径，null 表示仅输出到 stderr
